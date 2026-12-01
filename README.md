@@ -1,0 +1,2 @@
+# Mental-Health-Counseling-Center-Web-Application
+The Mental Health Counseling Center Web Application modernizes mental health services by bridging the gap caused by stigma and distance. Serving patients, counselors, and administrators, it centralizes appointment scheduling, secure record-keeping, and communication—streamlining workflows, ensuring privacy, and making quality care easily accessible
