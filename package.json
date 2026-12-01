@@ -1,0 +1,17 @@
+{
+  "name": "serenade-space",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Mental Health Counseling Center Web Application (MERN) - CSE299",
+  "scripts": {
+    "install-all": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently -n api,web -c green,cyan \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "seed": "npm run seed --prefix server",
+    "seed:reset": "npm run seed --prefix server -- --reset",
+    "build": "npm run build --prefix client",
+    "start": "npm start --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

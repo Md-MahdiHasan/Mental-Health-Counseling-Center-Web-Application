@@ -1,0 +1,25 @@
+# One-click deploy on Render: New -> Blueprint -> select this repository.
+# You will be asked for MONGO_URI (your MongoDB Atlas connection string).
+services:
+  - type: web
+    name: serenade-space
+    runtime: node
+    plan: free
+    buildCommand: npm install --prefix server && npm install --prefix client --include=dev && npm run build --prefix client
+    startCommand: npm start --prefix server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: SEED_DEMO
+        value: "true"
+      - key: CURRENCY
+        value: BDT
