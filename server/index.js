@@ -5,7 +5,7 @@ import cookieParser from 'cookie-parser';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import connectDB from './config/db.js';
+import { connectWithRetry, dbStatus } from './config/db.js';
 import { UPLOAD_DIR } from './middleware/upload.js';
 import { startJobs, expireStaleRequests } from './jobs/maintenance.js';
 import authRoutes from './routes/auth.route.js';
@@ -43,7 +43,15 @@ app.use((req, res, next) => {
 
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
 
-app.get('/api/health', (req, res) => res.json({ success: true, status: 'ok', time: new Date().toISOString() }));
+app.get('/api/health', (req, res) => res.json({
+  success: dbStatus.connected,
+  status: dbStatus.connected ? 'ok' : 'database not connected',
+  ...(dbStatus.error ? { databaseError: dbStatus.error } : {}),
+  time: new Date().toISOString(),
+}));
+app.use('/api', (req, res, next) => (dbStatus.connected ? next() : res.status(503).json({
+  success: false, statusCode: 503, message: 'The database is not connected yet. Please try again shortly.',
+})));
 app.use('/api/auth', authRoutes);
 app.use('/api/account', accountRoutes);
 app.use('/api/counselors', publicRoutes);
@@ -75,17 +83,18 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3000;
-await connectDB();
-
-// On hosts without a shell (e.g. Render free plan), set SEED_DEMO=true to load demo data on the first start.
-if (process.env.SEED_DEMO === 'true') {
-  const { default: Admin } = await import('./models/admin.model.js');
-  if (!(await Admin.countDocuments())) {
-    const { spawnSync } = await import('child_process');
-    console.log('SEED_DEMO=true and the database is empty: loading demo data...');
-    spawnSync(process.execPath, [path.join(__dirname, 'seed.js')], { stdio: 'inherit', env: process.env });
-  }
-}
-await expireStaleRequests().catch(() => {});
-startJobs();
 app.listen(PORT, () => console.log(`Serenade Space API listening on http://localhost:${PORT}`));
+
+connectWithRetry(async () => {
+  // On hosts without a shell (e.g. Render free plan), set SEED_DEMO=true to load demo data on the first start.
+  if (process.env.SEED_DEMO === 'true') {
+    const { default: Admin } = await import('./models/admin.model.js');
+    if (!(await Admin.countDocuments())) {
+      const { spawnSync } = await import('child_process');
+      console.log('SEED_DEMO=true and the database is empty: loading demo data...');
+      spawnSync(process.execPath, [path.join(__dirname, 'seed.js')], { stdio: 'inherit', env: process.env });
+    }
+  }
+  await expireStaleRequests().catch(() => {});
+  startJobs();
+});
